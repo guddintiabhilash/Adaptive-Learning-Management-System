@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive Learning Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #6366f1;
+            --secondary: #10b981;
+            --dark: #1f2937;
+            --light: #f9fafb;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+            color: #374151;
+        }
+        
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            height: 100vh;
+            position: fixed;
+            overflow-y: auto;
+        }
+        
+        .main-content {
+            margin-left: 260px;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .nav-item {
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-left: 4px solid white;
+        }
+        
+        .nav-item.active {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-left: 4px solid white;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .progress-bar {
+            height: 8px;
+            border-radius: 4px;
+            background-color: #e5e7eb;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            background-color: var(--secondary);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: background-color 0.3s;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary-light);
+        }
+        
+        .subject-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .math-badge {
+            background-color: #fee2e2;
+            color: #ef4444;
+        }
+        
+        .science-badge {
+            background-color: #dbeafe;
+            color: #3b82f6;
+        }
+        
+        .language-badge {
+            background-color: #dcfce7;
+            color: #16a34a;
+        }
+        
+        .history-badge {
+            background-color: #fef3c7;
+            color: #d97706;
+        }
+        
+        .upload-area {
+            border: 2px dashed #d1d5db;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            transition: border-color 0.3s;
+            background-color: #f9fafb;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary);
+        }
+        
+        .question-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .option {
+            padding: 12px 16px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .option:hover {
+            background-color: #f9fafb;
+        }
+        
+        .option.selected {
+            background-color: #dbeafe;
+            border-color: var(--primary);
+        }
+        
+        .option.correct {
+            background-color: #dcfce7;
+            border-color: var(--secondary);
+        }
+        
+        .option.incorrect {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 80px;
+            }
+            
+            .main-content {
+                margin-left: 80px;
+            }
+            
+            .sidebar .nav-text {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="p-5">
+            <div class="flex items-center">
+                <div class="bg-white p-2 rounded-lg mr-3">
+                    <i class="fas fa-graduation-cap text-indigo-600 text-xl"></i>
+                </div>
+                <h1 class="text-xl font-bold">Adaptive LMS</h1>
+            </div>
+        </div>
+        
+        <div class="mt-8">
+            <div class="nav-item active p-4 flex items-center">
+                <i class="fas fa-tachometer-alt mx-3"></i>
+                <span class="nav-text">Dashboard</span>
+            </div>
+            <div class="nav-item p-4 flex items-center">
+                <i class="fas fa-book-open mx-3"></i>
+                <span class="nav-text">Content Library</span>
+            </div>
+            <div class="nav-item p-4 flex items-center">
+                <i class="fas fa-tasks mx-3"></i>
+                <span class="nav-text">Assessments</span>
+            </div>
+            <div class="nav-item p-4 flex items-center">
+                <i class="fas fa-chart-line mx-3"></i>
+                <span class="nav-text">Analytics</span>
+            </div>
+            <div class="nav-item p-4 flex items-center">
+                <i class="fas fa-user-graduate mx-3"></i>
+                <span class="nav-text">Study Recommendations</span>
+            </div>
+            <div class="nav-item p-4 flex items-center">
+                <i class="fas fa-cog mx-3"></i>
+                <span class="nav-text">Settings</span>
+            </div>
+        </div>
+        
+        <div class="absolute bottom-0 w-full p-5 text-center">
+            <div class="flex items-center justify-center mb-3">
+                <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center">
+                    <i class="fas fa-user text-indigo-600"></i>
+                </div>
+            </div>
+            <p class="nav-text text-sm">Student User</p>
+            <p class="nav-text text-xs text-gray-300">user@example.com</p>
+        </div>
+    </div>
+    
+    <div class="main-content">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Learning Dashboard</h2>
+            <div class="flex items-center">
+                <div class="relative mr-4">
+                    <input type="text" placeholder="Search..." class="pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                </div>
+                <div class="bg-white p-2 rounded-lg shadow-sm">
+                    <i class="fas fa-bell text-gray-600"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="card p-5">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-gray-500 text-sm">Overall Score</p>
+                        <h3 class="text-3xl font-bold mt-1">78%</h3>
+                        <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-up"></i> 12% from last week</p>
+                    </div>
+                    <div class="bg-indigo-100 p-3 rounded-full">
+                        <i class="fas fa-chart-line text-indigo-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card p-5">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-gray-500 text-sm">Completed Courses</p>
+                        <h3 class="text-3xl font-bold mt-1">5</h3>
+                        <p class="text-gray-500 text-sm mt-1">Total completed</p>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-full">
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card p-5">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-gray-500 text-sm">Active Courses</p>
+                        <h3 class="text-3xl font-bold mt-1">3</h3>
+                        <p class="text-gray-500 text-sm mt-1">In progress</p>
+                    </div>
+                    <div class="bg-yellow-100 p-3 rounded-full">
+                        <i class="fas fa-book-open text-yellow-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card p-5">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-gray-500 text-sm">Study Time</p>
+                        <h3 class="text-3xl font-bold mt-1">12h</h3>
+                        <p class="text-gray-500 text-sm mt-1">This week</p>
+                    </div>
+                    <div class="bg-purple-100 p-3 rounded-full">
+                        <i class="fas fa-clock text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div class="lg:col-span-2 card p-6">
+                <h3 class="text-lg font-semibold mb-4">Weekly Progress</h3>
+                <canvas id="progressChart" height="150"></canvas>
+            </div>
+            
+            <div class="card p-6">
+                <h3 class="text-lg font-semibold mb-4">Subject Performance</h3>
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-sm font-medium">Mathematics</span>
+                            <span class="text-sm font-medium">85%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 85%"></div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-sm font-medium">Science</span>
+                            <span class="text-sm font-medium">72%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 72%"></div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-sm font-medium">Language Arts</span>
+                            <span class="text-sm font-medium">90%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 90%"></div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-sm font-medium">History</span>
+                            <span class="text-sm font-medium">65%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 65%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div class="card p-6">
+                <h3 class="text-lg font-semibold mb-4">Upload Educational Content</h3>
+                <div class="upload-area">
+                    <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i>
+                    <p class="text-gray-500 mb-2">Drag & drop files here or click to upload</p>
+                    <p class="text-sm text-gray-400 mb-4">Supported formats: PDF, Text, Word documents</p>
+                    <button class="btn-primary">
+                        <i class="fas fa-upload mr-2"></i> Upload Document
+                    </button>
+                </div>
+                
+                <h3 class="text-lg font-semibold mt-6 mb-4">Uploaded Documents</h3>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between p-3 border rounded-lg">
+                        <div class="flex items-center">
+                            <i class="fas fa-file-pdf text-red-500 text-xl mr-3"></i>
+                            <div>
+                                <p class="font-medium">Introduction to Algebra.pdf</p>
+                                <p class="text-sm text-gray-500">Uploaded: Oct 15, 2023</p>
+                            </div>
+                        </div>
+                        <span class="subject-badge math-badge">Mathematics</span>
+                    </div>
+                    
+                    <div class="flex items-center justify-between p-3 border rounded-lg">
+                        <div class="flex items-center">
+                            <i class="fas fa-file-alt text-blue-500 text-xl mr-3"></i>
+                            <div>
+                                <p class="font-medium">Biology Chapter 4.txt</p>
+                                <p class="text-sm text-gray-500">Uploaded: Oct 18, 2023</p>
+                            </div>
+                        </div>
+                        <span class="subject-badge science-badge">Science</span>
+                    </div>
+                    
+                    <div class="flex items-center justify-between p-3 border rounded-lg">
+                        <div class="flex items-center">
+                            <i class="fas fa-file-pdf text-red-500 text-xl mr-3"></i>
+                            <div>
+                                <p class="font-medium">World History Overview.pdf</p>
+                                <p class="text-sm text-gray-500">Uploaded: Oct 20, 2023</p>
+                            </div>
+                        </div>
+                        <span class="subject-badge history-badge">History</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card p-6">
+                <h3 class="text-lg font-semibold mb-4">Personalized Study Recommendations</h3>
+                <div class="space-y-4">
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-start mb-3">
+                            <div class="bg-red-100 p-2 rounded-full mr-3">
+                                <i class="fas fa-exclamation-circle text-red-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-medium">Focus on Algebraic Expressions</h4>
+                                <p class="text-sm text-gray-500 mt-1">Based on your quiz results, practice solving equations with variables</p>
+                            </div>
+                        </div>
+                        <button class="w-full bg-indigo-100 text-indigo-700 text-sm font-medium py-2 rounded-lg hover:bg-indigo-200">
+                            Start Studying
+                        </button>
+                    </div>
+                    
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-start mb-3">
+                            <div class="bg-yellow-100 p-2 rounded-full mr-3">
+                                <i class="fas fa-lightbulb text-yellow-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-medium">Review Cell Biology</h4>
+                                <p class="text-sm text-gray-500 mt-1">You missed questions related to cellular structures</p>
+                            </div>
+                        </div>
+                        <button class="w-full bg-indigo-100 text-indigo-700 text-sm font-medium py-2 rounded-lg hover:bg-indigo-200">
+                            Start Studying
+                        </button>
+                    </div>
+                    
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-start mb-3">
+                            <div class="bg-green-100 p-2 rounded-full mr-3">
+                                <i class="fas fa-check-circle text-green-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-medium">Practice Essay Writing</h4>
+                                <p class="text-sm text-gray-500 mt-1">Improve your argument structure in persuasive essays</p>
+                            </div>
+                        </div>
+                        <button class="w-full bg-indigo-100 text-indigo-700 text-sm font-medium py-2 rounded-lg hover:bg-indigo-200">
+                            Start Studying
+                        </button>
+                    </div>
+                </div>
+                
+                <h3 class="text-lg font-semibold mt-6 mb-4">Recommended Assessments</h3>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between p-3 border rounded-lg">
+                        <div class="flex items-center">
+                            <div class="bg-indigo-100 p-2 rounded-lg mr-3">
+                                <i class="fas fa-tasks text-indigo-600"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium">Algebra Basics Quiz</p>
+                                <p class="text-sm text-gray-500">10 questions • 15 min</p>
+                            </div>
+                        </div>
+                        <button class="btn-primary text-sm py-1 px-3">
+                            Start
+                        </button>
+                    </div>
+                    
+                    <div class="flex items-center justify-between p-3 border rounded-lg">
+                        <div class="flex items-center">
+                            <div class="bg-indigo-100 p-2 rounded-lg mr-3">
+                                <i class="fas fa-tasks text-indigo-600"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium">Cell Biology Test</p>
+                                <p class="text-sm text-gray-500">15 questions • 20 min</p>
+                            </div>
+                        </div>
+                        <button class="btn-primary text-sm py-1 px-3">
+                            Start
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card p-6 mb-8">
+            <h3 class="text-lg font-semibold mb-4">Recent Activity</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="text-left text-gray-500 border-b">
+                            <th class="pb-3">Activity</th>
+                            <th class="pb-3">Subject</th>
+                            <th class="pb-3">Date</th>
+                            <th class="pb-3">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="py-4">
+                                <div class="flex items-center">
+                                    <div class="bg-green-100 p-2 rounded-lg mr-3">
+                                        <i class="fas fa-check-circle text-green-600"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium">Completed Algebra Quiz</p>
+                                        <p class="text-sm text-gray-500">10 questions</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4"><span class="subject-badge math-badge">Mathematics</span></td>
+                            <td class="py-4">Oct 22, 2023</td>
+                            <td class="py-4 font-medium">85%</td>
+                        </tr>
+                        
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="py-4">
+                                <div class="flex items-center">
+                                    <div class="bg-blue-100 p-2 rounded-lg mr-3">
+                                        <i class="fas fa-book-open text-blue-600"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium">Studied Cell Biology</p>
+                                        <p class="text-sm text-gray-500">45 minutes</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4"><span class="subject-badge science-badge">Science</span></td>
+                            <td class="py-4">Oct 21, 2023</td>
+                            <td class="py-4 font-medium">-</td>
+                        </tr>
+                        
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="py-4">
+                                <div class="flex items-center">
+                                    <div class="bg-green-100 p-2 rounded-lg mr-3">
+                                        <i class="fas fa-check-circle text-green-600"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium">Completed Grammar Test</p>
+                                        <p class="text-sm text-gray-500">12 questions</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4"><span class="subject-badge language-badge">Language Arts</span></td>
+                            <td class="py-4">Oct 20, 2023</td>
+                            <td class="py-4 font-medium">92%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize charts
+        document.addEventListener('DOMContentLoaded', function() {
+            // Progress Chart
+            const progressCtx = document.getElementById('progressChart').getContext('2d');
+            const progressChart = new Chart(progressCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Daily Score (%)',
+                        data: [65, 72, 80, 85, 78, 82, 90],
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        borderColor: '#4f46e5',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#4f46e5',
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 50,
+                            max: 100,
+                            grid: {
+                                drawBorder: false
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Handle navigation
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    navItems.forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+            
+            // Simulate assessment functionality
+            const assessmentButtons = document.querySelectorAll('.btn-primary');
+            assessmentButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    alert('Assessment simulation would start here. In a real application, this would load questions based on the selected content.');
+                });
+            });
+        });
+    </script>
+</body>
+</html>
